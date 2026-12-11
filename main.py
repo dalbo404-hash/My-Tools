@@ -407,7 +407,12 @@ def main():
     parser.add_argument(
         "--all",
         action="store_true",
-        help="Isi semua nomor dari nomor.txt secara berurutan.",
+        help="Isi semua nomor secara berurutan (opsi default).",
+    )
+    parser.add_argument(
+        "--manual",
+        action="store_true",
+        help="Pilih satu nomor secara manual.",
     )
     args = parser.parse_args()
 
@@ -424,7 +429,7 @@ def main():
 
     show_numbers(numbers)
 
-    if args.all:
+    if not args.manual:
         print("\n[INFO] Mode otomatis: memproses semua nomor berurutan.")
 
         for index, number_item in enumerate(numbers, start=1):
