@@ -5,7 +5,6 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
-
 # ============================================================
 # KONFIGURASI
 # ============================================================
@@ -84,6 +83,7 @@ COUNTRY_CODES = {
 # MEMBACA DAN MEMVALIDASI NOMOR
 # ============================================================
 
+
 def normalize_number(raw):
     raw = raw.strip()
 
@@ -118,7 +118,7 @@ def detect_country(number):
     for code in sorted(COUNTRY_CODES, key=len, reverse=True):
         if number.startswith(code):
             name, iso = COUNTRY_CODES[code]
-            national_number = number[len(code):]
+            national_number = number[len(code) :]
 
             return {
                 "code": code,
@@ -137,9 +137,7 @@ def load_numbers():
         print("[INFO] nomor.txt baru dibuat.")
         return []
 
-    lines = NOMOR_FILE.read_text(
-        encoding="utf-8-sig"
-    ).splitlines()
+    lines = NOMOR_FILE.read_text(encoding="utf-8-sig").splitlines()
 
     results = []
     seen = set()
@@ -166,11 +164,13 @@ def load_numbers():
 
         seen.add(number)
 
-        results.append({
-            "number": number,
-            "country": country,
-            "line": line_number,
-        })
+        results.append(
+            {
+                "number": number,
+                "country": country,
+                "line": line_number,
+            }
+        )
 
     return results
 
@@ -178,6 +178,7 @@ def load_numbers():
 # ============================================================
 # MENAMPILKAN NOMOR
 # ============================================================
+
 
 def show_numbers(numbers):
     print("\n" + "=" * 55)
@@ -202,11 +203,10 @@ def show_numbers(numbers):
 # MEMILIH SATU NOMOR
 # ============================================================
 
+
 def choose_number(numbers):
     while True:
-        choice = input(
-            "\nPilih nomor yang ingin diuji (0 untuk keluar): "
-        ).strip()
+        choice = input("\nPilih nomor yang ingin diuji (0 untuk keluar): ").strip()
 
         if choice == "0":
             return None
@@ -226,6 +226,7 @@ def choose_number(numbers):
 # ============================================================
 # MEMBUKA HALAMAN CAREEM
 # ============================================================
+
 
 def find_phone_input(page):
     selectors = [
@@ -349,10 +350,7 @@ def open_careem(number_item, wait_before_close=True):
             country_selected = try_select_country(page, country)
 
             if not country_selected:
-                print(
-                    "\nSilakan pilih negara secara manual "
-                    "di halaman Careem."
-                )
+                print("\nSilakan pilih negara secara manual " "di halaman Careem.")
                 print(
                     f"Negara yang seharusnya dipilih: "
                     f"{country['name']} (+{country['code']})"
@@ -363,34 +361,37 @@ def open_careem(number_item, wait_before_close=True):
             # dipilih melalui kontrol negara.
             phone_field = find_phone_input(page)
 
-            if phone_field is not None:
-                phone_field.fill(country["national"])
+            phone_field.fill(country["national"])
+            print("\n[OK] Nomor telah diisi.")
+            print(f"Negara : {country['name']}")
+            print(f"Kode   : +{country['code']}")
+            print(f"Nomor  : {country['national']}")
 
-                print("\n[OK] Nomor telah diisi.")
-                print(f"Negara : {country['name']}")
-                print(f"Kode   : +{country['code']}")
-                print(f"Nomor  : {country['national']}")
-            else:
-                print("[ERROR] Kolom telepon tidak tersedia.")
+            # Tunggu sebentar setelah input
+            page.wait_for_timeout(1500)
 
-        print("\n" + "=" * 55)
-        print("PENGISIAN SELESAI")
-        print("=" * 55)
-        print("Script tidak mengeklik Continue.")
-        print("Script tidak meminta atau mengambil OTP.")
-        print("Silakan periksa halaman Careem secara manual.")
-        print("")
+            # Klik tombol Continue
+            continue_button = page.locator('input[name="verify-recover-btn"]')
 
-        if wait_before_close:
-            input("Tekan ENTER untuk menutup sesi Chrome...")
+            continue_button.wait_for(state="visible", timeout=10000)
 
-        context.close()
-        browser.close()
+            continue_button.click()
+
+            print("[OK] Tombol Continue berhasil ditemukan dan diklik.")
+
+            page.wait_for_timeout(3000)
+
+            if wait_before_close:
+                input("Tekan ENTER untuk menutup sesi Chrome...")
+
+            context.close()
+            browser.close()
 
 
 # ============================================================
 # MAIN
 # ============================================================
+
 
 def main():
     parser = argparse.ArgumentParser(description="CAREEM TEST TOOL")
