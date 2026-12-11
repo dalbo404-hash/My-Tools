@@ -456,4 +456,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if getattr(sys, "frozen", False):
+        main()
+    else:
+        build_and_run_exe()
