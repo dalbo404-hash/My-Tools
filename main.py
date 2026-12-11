@@ -259,52 +259,44 @@ def try_select_country(page, country):
 
     print("\n[INFO] Mencoba mendeteksi pilihan negara...")
 
-    # Coba menemukan tombol pemilih negara.
-    buttons = page.locator("button")
+    country_control = page.locator(
+        ".iti__selected-country, .iti__selected-flag, .selected-flag"
+    )
 
-    for index in range(buttons.count()):
-        button = buttons.nth(index)
+    for index in range(country_control.count()):
+        control = country_control.nth(index)
 
-        try:
-            if not button.is_visible():
-                continue
-
-            text = (button.inner_text(timeout=1000) or "").strip()
-
-            if (
-                "+" in text
-                or "country" in text.lower()
-                or "select" in text.lower()
-            ):
-                button.click(timeout=1500)
-                break
-
-        except Exception:
+        if not control.is_visible():
             continue
 
-    # Setelah dropdown terbuka, coba cari negara berdasarkan
-    # nama atau kode telepon.
-    candidates = [
-        page.get_by_text(f"+{code}", exact=False),
-        page.get_by_text(name, exact=False),
-        page.get_by_text(iso, exact=True),
-    ]
+        title = control.get_attribute("title") or ""
+        if re.search(rf"\+\s*{re.escape(code)}(?!\d)", title):
+            print(f"[OK] Pilihan negara: {name} (+{code})")
+            return True
 
-    for candidate_group in candidates:
-        try:
-            for index in range(candidate_group.count()):
-                candidate = candidate_group.nth(index)
+        control.click(timeout=3000)
+        break
+    else:
+        print("[INFO] Kontrol pilihan negara tidak ditemukan.")
+        return False
 
-                if candidate.is_visible():
-                    candidate.click(timeout=1500)
-                    print(f"[OK] Pilihan negara: {name} (+{code})")
-                    return True
+    # intl-tel-input menyediakan kode ISO di setiap opsi negara.
+    # Ini menghindari salah memilih negara dengan kode telepon bersama.
+    country_options = page.locator(
+        f'.iti__country[data-country-code="{iso.lower()}"]:visible, '
+        f'.country[data-country-code="{iso.lower()}"]:visible'
+    )
 
-        except Exception:
-            continue
+    try:
+        country_options.first.wait_for(state="visible", timeout=3000)
+    except PlaywrightTimeoutError:
+        print(f"[INFO] Opsi negara {name} tidak ditemukan.")
+        return False
 
-    print("[INFO] Pilihan negara belum dapat dipastikan otomatis.")
-    return False
+    country_options.first.click(timeout=3000)
+    print(f"[OK] Pilihan negara: {name} (+{code})")
+    return True
+
 
 
 def open_careem(number_item, wait_before_close=True):
