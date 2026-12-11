@@ -1,6 +1,7 @@
 
 import re
 import sys
+import argparse
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
@@ -306,7 +307,7 @@ def try_select_country(page, country):
     return False
 
 
-def open_careem(number_item):
+def open_careem(number_item, wait_before_close=True):
     country = number_item["country"]
 
     print("\n[INFO] Membuka Chrome dengan sesi sementara...")
@@ -390,7 +391,8 @@ def open_careem(number_item):
         print("Silakan periksa halaman Careem secara manual.")
         print("")
 
-        input("Tekan ENTER untuk menutup sesi Chrome...")
+        if wait_before_close:
+            input("Tekan ENTER untuk menutup sesi Chrome...")
 
         context.close()
         browser.close()
@@ -401,6 +403,14 @@ def open_careem(number_item):
 # ============================================================
 
 def main():
+    parser = argparse.ArgumentParser(description="CAREEM TEST TOOL")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Isi semua nomor dari nomor.txt secara berurutan.",
+    )
+    args = parser.parse_args()
+
     print("\nCAREEM TEST TOOL")
     print("-" * 55)
 
@@ -413,6 +423,26 @@ def main():
         return
 
     show_numbers(numbers)
+
+    if args.all:
+        print("\n[INFO] Mode otomatis: memproses semua nomor berurutan.")
+
+        for index, number_item in enumerate(numbers, start=1):
+            print(
+                f"\n[PROGRESS] Nomor {index}/{len(numbers)} "
+                f"{number_item['country']['international']}"
+            )
+
+            try:
+                open_careem(number_item, wait_before_close=False)
+            except KeyboardInterrupt:
+                print("\n[INFO] Program dihentikan pengguna.")
+                return
+            except Exception as error:
+                print(f"[ERROR] Gagal memproses nomor: {error}")
+
+        print("\n[SELESAI] Semua nomor telah diproses.")
+        return
 
     selected = choose_number(numbers)
 
