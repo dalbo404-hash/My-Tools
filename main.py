@@ -1,4 +1,3 @@
-
 import re
 import sys
 import argparse
@@ -296,7 +295,6 @@ def try_select_country(page, country):
     country_options.first.click(timeout=3000)
     print(f"[OK] Pilihan negara: {name} (+{code})")
     return True
-
 
 
 def open_careem(number_item, wait_before_close=True):
