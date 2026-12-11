@@ -431,7 +431,7 @@ def main():
             )
 
             try:
-                open_careem(number_item, wait_before_close=False)
+                open_careem(number_item)
             except KeyboardInterrupt:
                 print("\n[INFO] Program dihentikan pengguna.")
                 return
